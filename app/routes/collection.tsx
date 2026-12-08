@@ -14,6 +14,7 @@ import {
 } from "~/components/CollectionBrowse";
 import { ProductCard } from "~/components/ProductCard";
 import { loadCollectionPage } from "~/lib/collection";
+import { collectionNavigationSearch } from "~/lib/collection-filter-state";
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
@@ -233,15 +234,11 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
       data={{ handle: loaderData.collection.handle, dataSearch: loaderData.dataSearch }}
       urlSearch={searchParams.toString()}
       onChange={(search) => {
-        const nextParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-        nextParams.delete("after");
-        const nextSearch = nextParams.toString();
+        const nextSearch = collectionNavigationSearch(search, searchParams.toString());
+        if (nextSearch === null) return;
         void navigate(
-          { search: nextSearch ? `?${nextSearch}` : "" },
-          {
-            replace: searchParams.size > 0,
-            preventScrollReset: true,
-          },
+          { search: nextSearch },
+          { replace: false, preventScrollReset: true },
         );
       }}
     >
