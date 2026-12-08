@@ -23,12 +23,17 @@ function readStorefrontEnvironment(root, overrides) {
     "PUBLIC_STORE_DOMAIN",
     "PRIVATE_STOREFRONT_API_TOKEN",
     "PUBLIC_STOREFRONT_ID",
+    "MOCK_SHOP",
   ])
     if (overrides[key] !== undefined) values[key] = overrides[key];
   return values;
 }
 
 function inspectStorefrontEnvironment(values) {
+  if (values.MOCK_SHOP === "1")
+    throw new Error(
+      "MOCK_SHOP=1 forces demo data. Clear that setting before using your Trailhead store.",
+    );
   const rawDomain = values.PUBLIC_STORE_DOMAIN;
   if (typeof rawDomain !== "string" || !rawDomain.trim())
     throw new Error(

@@ -267,3 +267,45 @@ test("CLI success and failure output never contains the private token", () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("forced mock mode cannot pass with a real-store hostname and token", () => {
+  assert.throws(
+    () =>
+      inspectStorefrontEnvironment({
+        PUBLIC_STORE_DOMAIN: "training.myshopify.com",
+        PRIVATE_STOREFRONT_API_TOKEN: "local-test-token",
+        MOCK_SHOP: "1",
+      }),
+    /forces demo data/,
+  );
+  assert.equal(
+    inspectStorefrontEnvironment({
+      PUBLIC_STORE_DOMAIN: "training.myshopify.com",
+      PRIVATE_STOREFRONT_API_TOKEN: "local-test-token",
+      MOCK_SHOP: "0",
+    }).configured,
+    true,
+  );
+});
+
+test("forced mock mode is read from env files and current-process overrides", () => {
+  const root = temporary();
+  try {
+    fs.writeFileSync(
+      path.join(root, ".env"),
+      "PUBLIC_STORE_DOMAIN=training.myshopify.com\nPRIVATE_STOREFRONT_API_TOKEN=local-test-token\nMOCK_SHOP=1\n",
+    );
+    assert.throws(
+      () => inspectStorefrontEnvironment(readStorefrontEnvironment(root, {})),
+      /forces demo data/,
+    );
+    assert.equal(
+      inspectStorefrontEnvironment(
+        readStorefrontEnvironment(root, { MOCK_SHOP: "0" }),
+      ).configured,
+      true,
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
