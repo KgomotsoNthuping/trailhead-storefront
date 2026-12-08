@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ProductCard, PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import { ProductSpecs } from "~/components/ProductSpecs";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
@@ -62,6 +63,31 @@ const PRODUCT_QUERY = gql(
         vendor
         description
         descriptionHtml
+        weight: metafield(namespace: "custom", key: "weight") {
+          type
+          value
+        }
+        waterproofRating: metafield(namespace: "custom", key: "waterproof_rating") {
+          type
+          value
+        }
+        materials: metafield(namespace: "custom", key: "materials") {
+          type
+          value
+        }
+        sizeChart: metafield(namespace: "custom", key: "size_chart") {
+          type
+          reference {
+            __typename
+            ... on Metaobject {
+              fields {
+                key
+                type
+                value
+              }
+            }
+          }
+        }
         requiresSellingPlan
         encodedVariantExistence
         encodedVariantAvailability
@@ -716,6 +742,8 @@ function ProductInfo({
           selectedVariant={selectedVariant}
         />
       </div>
+
+      <ProductSpecs product={product} />
 
       <h2 className="sr-only">Product details</h2>
       <details className="group border-border border-t border-b" name="product-details" open>

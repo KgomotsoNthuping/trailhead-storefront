@@ -11,7 +11,8 @@
     "preview": "react-router build && vite preview",
     "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn",
     "check:store": "node scripts/check-storefront-env.cjs",
-    "test:setup": "node --test tests/storefront-setup.test.cjs"
+    "test:setup": "node --test tests/storefront-setup.test.cjs",
+    "test:specs": "node --test tests/product-specs.test.mjs"
   },
   "dependencies": {
     "@remix-run/cookie": "^0.6.0",
