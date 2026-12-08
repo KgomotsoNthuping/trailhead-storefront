@@ -13,7 +13,10 @@
     "check:store": "node scripts/check-storefront-env.cjs",
     "test:setup": "node --test tests/storefront-setup.test.cjs",
     "test:specs": "node --test tests/product-specs.test.mjs",
-    "test:filters": "node --test tests/collection-filter-state.test.mjs"
+    "test:filters": "node --test tests/collection-filter-state.test.mjs",
+    "test:seo": "node --experimental-strip-types --test tests/product-seo.test.mjs",
+    "test:security": "node --test tests/client-token.test.cjs",
+    "check:client-token": "node scripts/check-client-token.cjs"
   },
   "dependencies": {
     "@remix-run/cookie": "^0.6.0",
