@@ -9,7 +9,9 @@
     "dev": "vite dev",
     "dev:https": "hydrogen skills check --mode=warn && vite dev",
     "preview": "react-router build && vite preview",
-    "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn"
+    "typecheck": "react-router typegen && tsc && hydrogen gql check --fail-on-warn",
+    "check:store": "node scripts/check-storefront-env.cjs",
+    "test:setup": "node --test tests/storefront-setup.test.cjs"
   },
   "dependencies": {
     "@remix-run/cookie": "^0.6.0",
