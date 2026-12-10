@@ -7,6 +7,7 @@ import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/
 import { formatPrice } from "~/lib/money";
 
 import { publishCartViewed } from "./AnalyticsTrackers";
+import { CartDiscounts } from "./CartDiscounts";
 
 function CartErrorBanner() {
   const errors = useCart((state) => state.errors);
@@ -95,8 +96,6 @@ export function CartLineItem({
     .join(" / ");
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
-  // Removing a line unmounts the control that holds focus. Move focus to the same
-  // control on a neighbouring line (or `emptyCartFocusId`) while the line still exists.
   const moveFocusBeforeRemoval = (event: SubmitEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     if (!form.contains(document.activeElement)) return;
@@ -242,6 +241,7 @@ function CartFooter() {
 
   return (
     <div className="border-border shrink-0 border-t p-4">
+      <CartDiscounts />
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between" aria-busy={isPending}>
           <span className="text-on-surface text-sm font-medium">
@@ -257,6 +257,9 @@ function CartFooter() {
         <p className="text-on-surface-secondary text-xs">
           Taxes and shipping calculated at checkout
         </p>
+        <Link to="/cart" onClick={() => closeCartDrawer()} className="text-on-surface text-center text-sm underline">
+          View cart
+        </Link>
         {cart.checkoutUrl ? (
           <>
             <ShopPayButton width="100%" borderRadius="8px" />
@@ -331,10 +334,10 @@ export function CartDrawer() {
             </button>
           </div>
           <CartErrorBanner />
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <CartLines />
+            <CartFooter />
           </div>
-          <CartFooter />
         </div>
       </dialog>
     </>
