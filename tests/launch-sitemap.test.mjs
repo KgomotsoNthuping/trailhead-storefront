@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {escapeXml, parseSitemapPage, sitemapIndex, sitemapPage, retrySitemap, xmlResponse, unavailableSitemap} from '../app/lib/sitemap.ts';
+const origin = 'https://example.com';
+test('escapes XML', () => assert.equal(escapeXml(`a&<>"'`), 'a&amp;&lt;&gt;&quot;&apos;'));
+test('index includes every page and only implemented resource routes', () => {const xml=sitemapIndex(origin,{products:3,collections:2}); assert.equal((xml.match(/<loc>/g)||[]).length,5);assert.match(xml,/products\/3\.xml/);assert.match(xml,/collections\/2\.xml/);});
+test('zero-count index', () => assert.doesNotMatch(sitemapIndex(origin,{products:0,collections:0}),/<loc>/));
+test('rejects invalid counts', () => assert.throws(()=>sitemapIndex(origin,{products:-1,collections:0})));
+test('validates route and page', () => {assert.deepEqual(parseSitemapPage('products','2.xml'),{kind:'products',page:2});for(const p of ['0.xml','-1.xml','1','1.5.xml','2147483648.xml']) assert.equal(parseSitemapPage('products',p),null);assert.equal(parseSitemapPage('pages','1.xml'),null);});
+test('valid empty page is XML', () => assert.match(sitemapPage(origin,'products',[]),/<urlset[^>]*><\/urlset>/));
+test('encoded handle and timestamp', () => assert.match(sitemapPage(origin,'products',[{handle:'a&b',updatedAt:'2026-12-10T00:00:00Z'}]),/products\/a%26b/));
+test('invalid timestamps fail', () => assert.throws(()=>sitemapPage(origin,'products',[{handle:'x',updatedAt:'bad'}])));
+test('retries throttled or missing resources and thrown errors', async () => {let calls=0;assert.deepEqual(await retrySitemap(async()=>{calls++;if(calls===1)return null;if(calls===2)throw Error();return [];},async()=>{}),[]);assert.equal(calls,3);});
+test('persistent failure is not an empty sitemap', async () => {let calls=0;await assert.rejects(retrySitemap(async()=>{calls++;return null;},async()=>{}));assert.equal(calls,3);assert.equal(unavailableSitemap().status,503);assert.equal(unavailableSitemap().headers.get('Cache-Control'),'no-store');});
+test('XML response type',()=>assert.match(xmlResponse('test').headers.get('Content-Type'),/application\/xml/));
