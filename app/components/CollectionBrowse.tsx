@@ -14,6 +14,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { Link, useFetcher, useLocation } from "react-router";
 
 import { DEFAULT_MONEY_LOCALE, formatPrice } from "~/lib/money";
+import { unrepresentedFilterParams } from "~/lib/collection-filter-state";
 
 export type SortOption = {
   label: string;
@@ -104,17 +105,16 @@ function currentSortValue(state: CollectionState): string | undefined {
 }
 
 function filterValueInputParamEntries(input: string): Array<{ name: string; value: string }> {
-  let filter: ProductFilter;
   try {
-    filter = JSON.parse(input) as ProductFilter;
+    const filter = JSON.parse(input) as ProductFilter;
+    if (!filter || typeof filter !== "object" || Array.isArray(filter)) return [];
+    return Array.from(
+      serializeCollectionParams({ filters: [filter], sortKey: undefined, reverse: false }),
+      ([name, value]) => ({ name, value }),
+    );
   } catch {
     return [];
   }
-
-  return Array.from(
-    serializeCollectionParams({ filters: [filter], sortKey: undefined, reverse: false }),
-    ([name, value]) => ({ name, value }),
-  );
 }
 
 function hiddenInputsFromParams(params: URLSearchParams, exclude = new Set<string>()) {
@@ -606,10 +606,25 @@ export function FacetForm({
   const state: CollectionState = useCollection();
   const { formProps } = useCollectionForm();
   const sort = currentSortValue(state);
+  const rendered = new URLSearchParams();
+  for (const filter of availableFilters) {
+    if (filter.type === "PRICE_RANGE") continue;
+    for (const value of filter.values) {
+      if (!value.input) continue;
+      const entries = filterValueInputParamEntries(value.input);
+      if (entries.length === 1) rendered.append(entries[0].name, entries[0].value);
+    }
+  }
+  const unrepresented = unrepresentedFilterParams(
+    activeFilterParams(state),
+    rendered,
+    availableFilters.some((filter) => filter.type === "PRICE_RANGE"),
+  );
 
   return (
     <form {...formProps()} method="get">
       {sort ? <input type="hidden" name="sort_by" value={sort} /> : null}
+      {hiddenInputsFromParams(unrepresented)}
       {extraHiddenInputs}
       <div key={state.handle} className="divide-border divide-y">
         {availableFilters.map((filter) => (

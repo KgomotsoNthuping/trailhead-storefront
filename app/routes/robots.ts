@@ -18,8 +18,8 @@ Disallow: /checkout
 Disallow: /search
 `;
 
-export function loader() {
-  return new Response(ROBOTS_TXT, {
+export function loader({ request }: { request: Request }) {
+  return new Response(`${ROBOTS_TXT}\nSitemap: ${new URL("/sitemap.xml", request.url).href}\n`, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": `public, max-age=${60 * 60 * 24}`,

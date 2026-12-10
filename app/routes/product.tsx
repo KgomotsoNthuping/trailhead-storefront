@@ -11,11 +11,13 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ProductCard, PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import { ProductSpecs } from "~/components/ProductSpecs";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
 import { storefrontClientContext } from "~/lib/storefront";
-import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+import { getProductSeo } from "~/lib/product-seo";
+import { getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/product";
 
@@ -62,6 +64,35 @@ const PRODUCT_QUERY = gql(
         vendor
         description
         descriptionHtml
+        seo {
+          title
+          description
+        }
+        weight: metafield(namespace: "custom", key: "weight") {
+          type
+          value
+        }
+        waterproofRating: metafield(namespace: "custom", key: "waterproof_rating") {
+          type
+          value
+        }
+        materials: metafield(namespace: "custom", key: "materials") {
+          type
+          value
+        }
+        sizeChart: metafield(namespace: "custom", key: "size_chart") {
+          type
+          reference {
+            __typename
+            ... on Metaobject {
+              fields {
+                key
+                type
+                value
+              }
+            }
+          }
+        }
         requiresSellingPlan
         encodedVariantExistence
         encodedVariantAvailability
@@ -133,14 +164,12 @@ const PRODUCT_QUERY = gql(
   [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
 );
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ matches, loaderData }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
+  const seo = getProductSeo(loaderData?.product, shopName);
   return [
-    { title: formatPageTitle("Product", shopName) },
-    {
-      name: "description",
-      content: `Shop the ${shopName} product detail page.`,
-    },
+    { title: seo.title },
+    { name: "description", content: seo.description },
   ];
 }
 
@@ -716,6 +745,8 @@ function ProductInfo({
           selectedVariant={selectedVariant}
         />
       </div>
+
+      <ProductSpecs product={product} />
 
       <h2 className="sr-only">Product details</h2>
       <details className="group border-border border-t border-b" name="product-details" open>

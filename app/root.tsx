@@ -60,7 +60,7 @@ export const middleware: Route.MiddlewareFunction[] = [
       storefrontClient,
       routeTemplates,
       handlers: customerAccount
-        ? [cartHandlers, predictiveSearchHandlers, customerAccount.handlers]
+        ? [customerAccount.cartHandlers, predictiveSearchHandlers, customerAccount.handlers]
         : [cartHandlers, predictiveSearchHandlers],
     });
 
@@ -90,8 +90,16 @@ export const middleware: Route.MiddlewareFunction[] = [
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(envContext);
   const storefrontClient = context.get(storefrontClientContext);
+  const customerAccount = context.get(customerAccountContext);
   const [cartResult, layout] = await Promise.all([
-    cartHandlers.get({ storefrontClient, request }),
+    customerAccount
+      ? customerAccount.cartHandlers.get({
+          storefrontClient,
+          request,
+          sessionManager: customerAccount.sessionManager,
+          requestContext: storefrontClient.requestContext,
+        })
+      : cartHandlers.get({ storefrontClient, request }),
     loadRootLayout(storefrontClient),
   ]);
 
@@ -107,7 +115,6 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 export function Layout({ children }: { children: ReactNode }) {
   const nonce = useNonce();
   const navigate = useNavigate();
-  // Absent when the root loader failed (error page only).
   const rootData = useRouteLoaderData<typeof loader>("root");
 
   return (

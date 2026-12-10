@@ -1,3 +1,4 @@
+import { shopifySrcSet } from "~/lib/responsive-image";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -14,6 +15,8 @@ export function HomeHero({ hero }: { hero: HomeHeroData }) {
           <>
             <img
               src={image.url}
+              srcSet={shopifySrcSet(image.url, [480, 768, 1024, 1440, 1920])}
+              sizes="100vw"
               alt={image.altText ?? ""}
               className="absolute inset-0 h-full w-full object-cover"
               loading="eager"

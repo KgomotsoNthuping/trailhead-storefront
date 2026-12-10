@@ -9,5 +9,7 @@ export default [
   route("search", "routes/search.tsx"),
   route("account", "routes/account.tsx"),
   route("robots.txt", "routes/robots.ts"),
+  route("sitemap.xml", "routes/sitemap-index.ts"),
+  route("sitemap/:kind/:page", "routes/sitemap-page.ts"),
   route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;

@@ -1,0 +1,69 @@
+{
+  "format": "manual-shopify-setup",
+  "membership": {
+    "tag": "club-member",
+    "lifetimeSpend": {
+      "amount": "5000.00",
+      "currencyCode": "ZAR"
+    },
+    "grantedBy": "Shopify Flow"
+  },
+  "segment": {
+    "name": "Trail Club",
+    "query": "customer_tags CONTAINS 'club-member'"
+  },
+  "discount": {
+    "code": "CLUB10",
+    "type": "Amount off order",
+    "method": "Discount code",
+    "percentage": 10,
+    "eligibility": "Customer segments",
+    "segmentName": "Trail Club",
+    "minimumPurchaseRequirement": "None",
+    "oncePerCustomer": false,
+    "usageLimit": null,
+    "combinesWith": {
+      "productDiscounts": false,
+      "orderDiscounts": false,
+      "shippingDiscounts": false
+    }
+  },
+  "workflow": {
+    "name": "Trail Club membership",
+    "trigger": "Order created",
+    "refreshWaitMinutes": 1,
+    "customerRequired": true,
+    "spendComparison": "Greater than or equal to",
+    "skipExistingMembers": true,
+    "action": "Add customer tags",
+    "initialState": "Draft",
+    "reviewBeforeActivation": [
+      "qualifying-order-included-in-lifetime-spend",
+      "guest-checkout-exclusion-verified"
+    ]
+  },
+  "lowStock": {
+    "name": "Warehouse low stock",
+    "trigger": "Product variant inventory quantity changed",
+    "inventoryScope": "Whole variant",
+    "conditionLogic": "AND",
+    "currentQuantity": {
+      "field": "productVariant.inventoryQuantity",
+      "operator": "<",
+      "value": 5
+    },
+    "previousQuantity": {
+      "field": "inventoryQuantityPrior",
+      "operator": ">=",
+      "value": 5
+    },
+    "repeatPolicy": "Once per downward crossing",
+    "notification": {
+      "action": "Send internal email",
+      "recipientSource": "Fixed staff address in Shopify Flow",
+      "subject": "Low stock: {{ product.title }} - {{ productVariant.title }}",
+      "message": "Product: {{ product.title }}\nVariant: {{ productVariant.title }}\nPrevious quantity: {{ inventoryQuantityPrior }}\nCurrent quantity: {{ productVariant.inventoryQuantity }}\nPlease review this variant for replenishment."
+    },
+    "initialState": "Draft"
+  }
+}
