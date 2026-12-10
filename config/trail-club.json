@@ -41,5 +41,29 @@
       "qualifying-order-included-in-lifetime-spend",
       "guest-checkout-exclusion-verified"
     ]
+  },
+  "lowStock": {
+    "name": "Warehouse low stock",
+    "trigger": "Product variant inventory quantity changed",
+    "inventoryScope": "Whole variant",
+    "conditionLogic": "AND",
+    "currentQuantity": {
+      "field": "productVariant.inventoryQuantity",
+      "operator": "<",
+      "value": 5
+    },
+    "previousQuantity": {
+      "field": "inventoryQuantityPrior",
+      "operator": ">=",
+      "value": 5
+    },
+    "repeatPolicy": "Once per downward crossing",
+    "notification": {
+      "action": "Send internal email",
+      "recipientSource": "Fixed staff address in Shopify Flow",
+      "subject": "Low stock: {{ product.title }} - {{ productVariant.title }}",
+      "message": "Product: {{ product.title }}\nVariant: {{ productVariant.title }}\nPrevious quantity: {{ inventoryQuantityPrior }}\nCurrent quantity: {{ productVariant.inventoryQuantity }}\nPlease review this variant for replenishment."
+    },
+    "initialState": "Draft"
   }
 }

@@ -38,6 +38,29 @@ function validateClubConfiguration(config) {
   for (const gate of ["qualifying-order-included-in-lifetime-spend", "guest-checkout-exclusion-verified"]) {
     if (!Array.isArray(gates) || !gates.includes(gate)) errors.push(`Keep the activation review: ${gate}.`);
   }
+  const stock = config?.lowStock;
+  expect(stock?.name, "Warehouse low stock", "Name the stock workflow Warehouse low stock.");
+  expect(stock?.trigger, "Product variant inventory quantity changed", "Use the variant inventory-change trigger.");
+  expect(stock?.inventoryScope, "Whole variant", "Use the whole-variant quantity consistently.");
+  expect(stock?.conditionLogic, "AND", "Both stock conditions must be true; OR can produce repeat alerts.");
+  expect(stock?.currentQuantity?.field, "productVariant.inventoryQuantity", "Read the current variant inventory quantity.");
+  expect(stock?.currentQuantity?.operator, "<", "The current stock condition must be strictly below five.");
+  expect(stock?.currentQuantity?.value, 5, "Use five as the current stock threshold.");
+  expect(stock?.previousQuantity?.field, "inventoryQuantityPrior", "Keep the trigger's previous quantity guard.");
+  expect(stock?.previousQuantity?.operator, ">=", "The previous quantity must be at least five.");
+  expect(stock?.previousQuantity?.value, 5, "Use five as the previous stock threshold.");
+  expect(stock?.repeatPolicy, "Once per downward crossing", "Allow another alert after restocking and a later crossing.");
+  expect(stock?.notification?.action, "Send internal email", "Use the staff email action.");
+  expect(stock?.notification?.recipientSource, "Fixed staff address in Shopify Flow", "Configure a fixed staff recipient in Shopify Flow.");
+  expect(stock?.initialState, "Draft", "Prepare the stock workflow as a draft before native review.");
+  for (const field of ["{{ product.title }}", "{{ productVariant.title }}", "{{ productVariant.inventoryQuantity }}"]) {
+    if (typeof stock?.notification?.message !== "string" || !stock.notification.message.includes(field)) {
+      errors.push(`Include ${field} in the staff message.`);
+    }
+  }
+  if (typeof stock?.notification?.subject !== "string" || !stock.notification.subject.trim()) {
+    errors.push("Provide a subject for the staff message.");
+  }
   return errors;
 }
 
@@ -55,6 +78,8 @@ if (require.main === module) {
       process.stdout.write("Local Trail Club configuration is consistent.\n");
       process.stdout.write(`Segment: ${config.segment.query}\n`);
       process.stdout.write(`Discount: ${config.discount.code}, ${config.discount.percentage}% off, ${config.discount.eligibility} only.\n`);
+      process.stdout.write("Stock alert: current quantity < 5 AND previous quantity >= 5.\n");
+      process.stdout.write("Set the fixed staff recipient in Shopify Flow; this check sends no email.\n");
       process.stdout.write("Shopify settings were not read or created. Complete the native setup in the README.\n");
     }
   } catch {
