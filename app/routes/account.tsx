@@ -1,8 +1,10 @@
 import { gql } from "@shopify/hydrogen/customer-account";
 import { Link, useNavigation } from "react-router";
 
+import { OrderSavings } from "~/components/OrderSavings";
 import { customerAccountContext } from "~/lib/customer-account";
 import { formatPrice } from "~/lib/money";
+import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
 
 import type { Route } from "./+types/account";
 
@@ -34,6 +36,32 @@ const ACCOUNT_QUERY = gql(`
             amount
             currencyCode
           }
+          discountInformation {
+            totalDiscounts {
+              amount
+              currencyCode
+            }
+          }
+          discountApplications(first: 100) {
+            nodes {
+              __typename
+              ... on DiscountCodeApplication {
+                code
+              }
+              ... on AutomaticDiscountApplication {
+                title
+              }
+              ... on ManualDiscountApplication {
+                title
+              }
+              ... on ScriptDiscountApplication {
+                title
+              }
+            }
+            pageInfo {
+              hasNextPage
+            }
+          }
         }
         pageInfo {
           hasNextPage
@@ -46,13 +74,13 @@ const ACCOUNT_QUERY = gql(`
   }
 `);
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeZone: "Africa/Johannesburg" });
 
 const buttonClass =
   "rounded-button focus-visible:outline-accent inline-flex h-11 items-center justify-center px-5 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]";
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "Account · CORE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: formatPageTitle("Account", getShopNameFromRootMatch(matches[0])) }];
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
@@ -60,12 +88,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   if (!customerAccount) return { status: "unavailable" } as const;
 
   const { client, session, sessionManager, requestContext } = customerAccount;
-  // Reading the token marks the response as personalized, so it is never cached.
-  const accessToken = await session.getOrRefreshAccessToken(sessionManager, requestContext);
   const searchParams = new URL(request.url).searchParams;
-  if (!accessToken) {
-    return { status: "signed-out", loginFailed: searchParams.get("login") === "failed" } as const;
-  }
 
   const before = searchParams.get("before");
   const variables = before
@@ -73,9 +96,13 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     : { first: ORDERS_PAGE_SIZE, after: searchParams.get("after") };
 
   try {
+    const accessToken = await session.getOrRefreshAccessToken(sessionManager, requestContext);
+    if (!accessToken) {
+      return { status: "signed-out", loginFailed: searchParams.get("login") === "failed" } as const;
+    }
     const { data, errors } = await client.graphql(ACCOUNT_QUERY, { accessToken, variables });
     if (errors || !data.customer) {
-      return { status: "error", message: errors?.[0]?.message ?? "Customer not found." } as const;
+      return { status: "error", message: "We couldn't load your account. Try again later." } as const;
     }
     return { status: "signed-in", customer: data.customer } as const;
   } catch {
@@ -113,12 +140,10 @@ function Unavailable() {
   return (
     <section className="border-border rounded border p-8" aria-labelledby="unavailable-heading">
       <h2 id="unavailable-heading" className="type-heading-md text-on-surface mb-3">
-        Customer Accounts aren&apos;t set up
+        Account sign-in is unavailable
       </h2>
       <p className="text-on-surface-secondary max-w-xl">
-        Customer Accounts need a real store, <code>SHOP_ID</code>,{" "}
-        <code>PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID</code>, <code>SESSION_SECRET</code>, and HTTPS
-        (use <code>npm run dev:https</code> locally).
+        Please try again later. You can continue shopping while account sign-in is unavailable.
       </p>
     </section>
   );
@@ -136,8 +161,7 @@ function SignIn({ loginFailed }: { loginFailed: boolean }) {
           We couldn&apos;t sign you in. Try again.
         </p>
       ) : null}
-      {/* A plain <a>: the OAuth redirect needs a full page navigation. */}
-      <a href="/account/login" className={`button-primary ${buttonClass}`}>
+      <a href="/account/login?return_to=%2Faccount" className={`button-primary ${buttonClass}`}>
         Sign in
       </a>
     </section>
@@ -145,7 +169,6 @@ function SignIn({ loginFailed }: { loginFailed: boolean }) {
 }
 
 function LogoutForm() {
-  // A plain <form>: the logout redirect needs a full page navigation.
   return (
     <form method="post" action="/account/logout" className="mt-6">
       <button type="submit" className={`button-outline cursor-pointer ${buttonClass}`}>
@@ -216,6 +239,7 @@ function Orders({ orders }: { orders: Customer["orders"] }) {
               <span className="text-on-surface ms-auto font-medium">
                 {formatPrice(order.totalPrice)}
               </span>
+              <OrderSavings order={order} />
             </li>
           ))}
         </ul>
