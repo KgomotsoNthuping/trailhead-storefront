@@ -22,4 +22,4 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Verify storefront
-        run: npm run verify
+        run: npm run verify:launch
