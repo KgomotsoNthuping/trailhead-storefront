@@ -18,6 +18,7 @@
     "test:security": "node --test tests/client-token.test.cjs",
     "check:client-token": "node scripts/check-client-token.cjs",
     "test:club": "node --experimental-strip-types --test tests/discount-code-status.test.mjs",
+    "check:club": "node scripts/check-club-configuration.cjs",
     "test": "node --experimental-strip-types --test tests/*.test.cjs tests/*.test.mjs"
   },
   "dependencies": {
